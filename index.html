@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Louis App</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* Ici j'ai optimisé ton CSS pour le mode "App" sans barre de navigation */
+        :root {
+            --primary: #6c5ce7;
+            --tap: 54px;
+        }
+        body { font-family: 'Nunito', sans-serif; background: #f0f2f5; margin: 0; padding-bottom: 70px; }
+        .screen { display: none; min-height: 100vh; flex-direction: column; }
+        .screen.active { display: flex; }
+        header { 
+            background: var(--primary); color: white; padding: 30px 20px; 
+            text-align: center; border-radius: 0 0 30px 30px; 
+            transition: 0.5s;
+        }
+        .rank-badge { background: rgba(0,0,0,0.2); padding: 5px 15px; border-radius: 20px; margin-top: 10px; display: inline-block; font-weight: 800; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 20px; }
+        .card { background: white; padding: 20px; border-radius: 20px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: none; font-size: 1.1em; font-weight: 700; cursor: pointer; }
+        .card:active { transform: scale(0.95); }
+    </style>
+</head>
+<body>
+
+<div id="home" class="screen active">
+    <header id="header">
+        <h1>Bonjour Louis !</h1>
+        <div id="rank" class="rank-badge">Apprenti</div>
+        <div style="font-size: 1.5em; margin-top:10px;">⭐ <span id="stars">0</span></div>
+    </header>
+    <div class="grid">
+        <div class="card" onclick="startMaths()">🔢 Maths<br><small>Générateur</small></div>
+        <div class="card" onclick="showScreen('stats')">📊 Mes Progrès</div>
+        <div class="card" onclick="showScreen('parent')">⚙️ Parents</div>
+    </div>
+</div>
+
+<div id="parent" class="screen">
+    <header style="background:#2d3436"><h1>Espace Parents</h1></header>
+    <div id="parent-content" style="padding: 20px;"></div>
+    <button class="card" style="margin:20px" onclick="showScreen('home')">Retour</button>
+</div>
+
+<script>
+    // --- LOGIQUE CORE ---
+    let state = JSON.parse(localStorage.getItem('louis_v2')) || {
+        stars: 0,
+        stats: { maths: { ok: 0, total: 0 } }
+    };
+
+    const RANKS = [
+        { min: 0, label: "Apprenti", color: "#6c5ce7" },
+        { min: 100, label: "Expert", color: "#00b894" },
+        { min: 500, label: "Génie", color: "#fdcb6e" }
+    ];
+
+    function update() {
+        document.getElementById('stars').innerText = state.stars;
+        const rank = [...RANKS].reverse().find(r => state.stars >= r.min);
+        document.getElementById('rank').innerText = rank.label;
+        document.getElementById('header').style.background = rank.color;
+        
+        // Dashboard Parent
+        const m = state.stats.maths;
+        const ratio = m.total > 0 ? Math.round((m.ok / m.total) * 100) : 0;
+        document.getElementById('parent-content').innerHTML = `
+            <div class="card">
+                <h3>Mathématiques</h3>
+                <p>Réussite : ${ratio}%</p>
+                <progress value="${ratio}" max="100"></progress>
+                ${ratio < 50 ? '<p style="color:red">⚠️ Aide Louis sur les tables !</p>' : ''}
+            </div>
+        `;
+        localStorage.setItem('louis_v2', JSON.stringify(state));
+    }
+
+    function startMaths() {
+        const t = Math.floor(Math.random() * 8) + 2; // Tables de 2 à 9
+        const m = Math.floor(Math.random() * 11);
+        const ans = prompt(`Louis, combien font ${t} x ${m} ?`);
+        state.stats.maths.total++;
+        if(parseInt(ans) === (t*m)) {
+            alert("BRAVO ! +5 ⭐");
+            state.stars += 5;
+            state.stats.maths.ok++;
+        } else {
+            alert(`Pas de soucis ! C'était ${t*m}.`);
+        }
+        update();
+    }
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    update();
+</script>
+</body>
+</html>
